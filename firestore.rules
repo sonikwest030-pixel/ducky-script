@@ -1,0 +1,130 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidScriptLanguage(lang) {
+      return lang in ['DUCKY_SCRIPT', 'PYTHON', 'JAVASCRIPT', 'JSON', 'AUTOMATION_TXT'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['FUNNY', 'SCARY', 'PRANK', 'UTILITY', 'CHAOS'];
+    }
+
+    function isValidVisibility(vis) {
+      return vis in ['PUBLIC', 'PRIVATE'];
+    }
+
+    function isValidStoreScript(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() >= 3 && data.description.size() <= 350 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.languageKey is string && isValidScriptLanguage(data.languageKey) &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 16000 &&
+             data.visibility is string && isValidVisibility(data.visibility) &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 10000000 &&
+             data.downloadsCount is int && data.downloadsCount >= 0 && data.downloadsCount <= 10000000 &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 24)))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreLike(data, targetScriptId) {
+      return data.scriptId is string && data.scriptId == targetScriptId && isValidId(data.scriptId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /store_scripts/{scriptId} {
+      allow get: if isSignedIn() &&
+                    isValidId(scriptId) &&
+                    (existing().visibility == 'PUBLIC' || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'PUBLIC' || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(scriptId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().likesCount == 0 &&
+                       incoming().downloadsCount == 0 &&
+                       incoming().keys().hasAll([
+                         'userId', 'authorName', 'title', 'description', 'category',
+                         'languageKey', 'code', 'visibility', 'likesCount', 'downloadsCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'title', 'description', 'category',
+                         'languageKey', 'code', 'visibility', 'likesCount', 'downloadsCount',
+                         'tags', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStoreScript(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(scriptId) &&
+                       isValidStoreScript(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'category', 'languageKey', 'code',
+                             'visibility', 'tags', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().visibility == 'PUBLIC' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                           (
+                             incoming().likesCount == existing().likesCount + 1 ||
+                             (existing().likesCount > 0 && incoming().likesCount == existing().likesCount - 1)
+                           )
+                         ) ||
+                         (
+                           existing().visibility == 'PUBLIC' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount', 'updatedAt']) &&
+                           incoming().downloadsCount == existing().downloadsCount + 1
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(scriptId) &&
+                       existing().userId == request.auth.uid;
+    }
+
+    match /users/{userId}/store_likes/{scriptId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(scriptId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(scriptId) &&
+                       incoming().keys().hasAll(['scriptId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['scriptId', 'createdAt']) &&
+                       isValidStoreLike(incoming(), scriptId) &&
+                       exists(/databases/$(database)/documents/store_scripts/$(scriptId));
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(scriptId);
+    }
+  }
+}

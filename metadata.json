@@ -1,0 +1,6 @@
+{
+  "name": "DuckyScript Studio",
+  "description": "Среда разработки, проверки и выполнения скриптов DuckyScript, Python, JavaScript и JSON с поддержкой USB OTG, Bluetooth и ИИ-помощника.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "StoreScript": {
+      "title": "StoreScript",
+      "description": "Published automation or prank script shared by a user in DuckyScript Studio Script Store.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the script author."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public display nickname of the author (non-PII)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Script title (3 to 80 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short summary of what the script does (3 to 350 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["FUNNY", "SCARY", "PRANK", "UTILITY", "CHAOS"],
+          "description": "Store category."
+        },
+        "languageKey": {
+          "type": "string",
+          "enum": ["DUCKY_SCRIPT", "PYTHON", "JAVASCRIPT", "JSON", "AUTOMATION_TXT"],
+          "description": "Script language key matching ScriptLanguage enum."
+        },
+        "code": {
+          "type": "string",
+          "description": "Source code body of the script (1 to 16000 chars)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC", "PRIVATE"],
+          "description": "Publication visibility level."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total likes count."
+        },
+        "downloadsCount": {
+          "type": "integer",
+          "description": "Total downloads/imports count."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Optional short tags (up to 5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "title",
+        "description",
+        "category",
+        "languageKey",
+        "code",
+        "visibility",
+        "likesCount",
+        "downloadsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreLike": {
+      "title": "StoreLike",
+      "description": "Per-user marker indicating the user liked a community script.",
+      "type": "object",
+      "properties": {
+        "scriptId": {
+          "type": "string",
+          "description": "Target StoreScript document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when liked."
+        }
+      },
+      "required": ["scriptId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/store_scripts/{scriptId}": {
+      "schema": {
+        "$ref": "#/entities/StoreScript"
+      },
+      "description": "Community-published scripts in the DuckyScript Studio Script Store."
+    },
+    "/users/{userId}/store_likes/{scriptId}": {
+      "schema": {
+        "$ref": "#/entities/StoreLike"
+      },
+      "description": "Per-user liked script markers isolated under each user."
+    }
+  }
+}

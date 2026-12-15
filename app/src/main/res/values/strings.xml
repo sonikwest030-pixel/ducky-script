@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">DuckyScript Studio</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_editor">Редактор</string>
+    <string name="nav_devices">Устройства</string>
+    <string name="nav_ai">ИИ</string>
+    <string name="nav_more">Ещё</string>
+    <string name="projects_title">Мои проекты</string>
+    <string name="history_title">История запусков</string>
+    <string name="library_title">Справочник DuckyScript</string>
+    <string name="settings_title">Настройки</string>
+    <string name="action_connect">Подключить</string>
+    <string name="action_run">Старт</string>
+    <string name="action_stop">Стоп</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продолжить</string>
+    <string name="action_validate">Проверить код</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_save_as">Сохранить как</string>
+    <string name="action_new_file">Создать файл</string>
+    <string name="action_open_file">Открыть файл</string>
+    <string name="action_undo">Отменить</string>
+    <string name="action_redo">Повторить</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_paste">Вставить</string>
+</resources>
